@@ -33,9 +33,26 @@ async function drag(page: Page, target: Locator, from: [number, number], to: [nu
   await expect
     .poll(async () => (await target.boundingBox())?.height ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(100)
-  await target.scrollIntoViewIfNeeded()
-  await target.evaluate((el) => el.scrollIntoView({ block: 'start' }))
-  await page.evaluate(() => window.scrollBy(0, -120))
+  // Scroll instantly: the site sets `scroll-behavior: smooth`, so a plain
+  // scrollIntoView/scrollBy animates, and WebKit does not deliver a press made
+  // while that animation runs to the page's handlers — Crop and Redact then
+  // never start a box. Also wait until the target stops moving before pressing.
+  await target.evaluate((el) => {
+    el.scrollIntoView({ block: 'start', behavior: 'instant' })
+    window.scrollBy({ top: -120, behavior: 'instant' })
+  })
+  let lastY = Number.NaN
+  await expect
+    .poll(
+      async () => {
+        const y = (await target.boundingBox())?.y ?? Number.NaN
+        const still = y === lastY
+        lastY = y
+        return still
+      },
+      { timeout: 10_000, intervals: [100] },
+    )
+    .toBe(true)
   const box = await target.boundingBox()
   if (!box) throw new Error('target not visible')
   const vp = page.viewportSize()!
