@@ -89,7 +89,12 @@ export const ORGANIZE_CONTENT: Record<string, ToolContent> = {
   },
   'delete-pages': {
     intro:
-      'Delete Pages removes blank, duplicate or unwanted pages from a PDF and saves a clean copy. Select pages visually from the thumbnails or type the page numbers you want gone.',
+      'Delete pages from a PDF online without uploading it. Click the blank, duplicate or unwanted pages in the preview, or type their numbers, and save a copy without them.',
+    headings: {
+      about: 'Delete pages from a PDF',
+      useCases: 'When to delete pages',
+      steps: 'How to delete pages from a PDF online',
+    },
     steps: [
       'Choose your PDF.',
       'Click the pages to remove, or enter numbers and ranges such as 1, 4-6.',
@@ -102,7 +107,7 @@ export const ORGANIZE_CONTENT: Record<string, ToolContent> = {
       },
       {
         q: 'Is deleted page content really removed?',
-        a: 'Yes. Removed pages are not copied into the new file at all, so their text and images are not hidden inside it.',
+        a: 'Yes. Removed pages are not copied into the new file at all, so their text and images are not hidden inside it. That includes pages another page links to, such as from a table of contents.',
       },
     ],
   },

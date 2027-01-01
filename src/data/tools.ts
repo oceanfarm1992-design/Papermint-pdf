@@ -245,7 +245,7 @@ export const TOOLS: ToolDef[] = [
   {
     slug: 'delete-pages',
     name: 'Delete Pages',
-    description: 'Remove unwanted pages from a PDF.',
+    description: 'Remove the pages you don’t want from a PDF.',
     category: 'organize',
     icon: Trash2,
     keywords: ['remove', 'pages'],
@@ -1116,7 +1116,7 @@ export const TOOLS: ToolDef[] = [
   {
     slug: 'remove-password',
     name: 'Remove Password',
-    description: 'Same as Unlock — decrypt a PDF with its password.',
+    description: 'Enter the password you know and save a PDF that opens without it.',
     category: 'security',
     icon: KeyRound,
     keywords: ['decrypt', 'unlock'],
@@ -1146,7 +1146,7 @@ export const TOOLS: ToolDef[] = [
   {
     slug: 'remove-metadata',
     name: 'Metadata Removal',
-    description: 'Strip author, title, creation dates and app fingerprints.',
+    description: 'Remove the author, title, dates and software details hidden in a PDF.',
     category: 'security',
     icon: FileX,
     keywords: ['exif', 'author', 'anonymize', 'clean'],

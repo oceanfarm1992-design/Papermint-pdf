@@ -100,11 +100,16 @@ export const OTHER_CONTENT: Record<string, ToolContent> = {
   },
   'remove-password': {
     intro:
-      'Remove Password decrypts a PDF using the password you already know and saves a copy that opens without a prompt — handy for archiving statements and payslips or merging them with other files.',
+      'Remove the password from a PDF you can already open, and save a copy that no longer asks for it. You need the current password: this tool does not guess or crack passwords.',
+    headings: {
+      about: 'Remove a password from a PDF',
+      useCases: 'When to remove a PDF password',
+      steps: 'How to remove a password from a PDF',
+    },
     steps: [
       'Choose the protected PDF.',
       'Type its current password.',
-      'Download the copy without a password.',
+      'Click “Remove Password” and download the copy that opens without one.',
     ],
     faqs: [
       {
@@ -134,7 +139,12 @@ export const OTHER_CONTENT: Record<string, ToolContent> = {
   },
   'remove-metadata': {
     intro:
-      'Metadata Removal strips hidden document information — author name, title, subject, keywords, creation and modification dates, and the software used to make the PDF — before you share or publish a file.',
+      'Remove metadata from a PDF online before you share it. This PDF metadata remover clears the author name, title, subject, keywords, creation and modification dates, and the software used to make the file.',
+    headings: {
+      about: 'Remove metadata from a PDF',
+      useCases: 'When to remove PDF metadata',
+      steps: 'How to remove metadata from a PDF online',
+    },
     steps: ['Choose one or more PDFs.', 'Click “Metadata Removal”.', 'Download the cleaned files.'],
     faqs: [
       {

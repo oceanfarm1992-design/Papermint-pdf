@@ -13,6 +13,8 @@ export interface ToolFaq {
 export interface ToolContent {
   /** 2–3 sentences: what the tool does and when you'd use it. */
   intro: string
+  /** Section headings, when "About/When to use/How to use <tool>" reads awkwardly. */
+  headings?: { about: string; useCases: string; steps: string }
   /** Ordered how-to steps (imperative, one action each). */
   steps: string[]
   /** Tool-specific questions. Shared privacy Q&A is appended automatically. */
