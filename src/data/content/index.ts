@@ -3,9 +3,12 @@ import type { ToolDef } from '@/types/tool'
 import { CONVERT_CONTENT } from './convert'
 import { EDIT_CONTENT } from './edit'
 import { TOOL_EXTRAS } from './extras'
+import { CONVERT_EXTRAS } from './extrasConvert'
+import { EDIT_EXTRAS } from './extrasEdit'
+import { OTHER_EXTRAS } from './extrasOther'
 import { ORGANIZE_CONTENT } from './organize'
 import { OTHER_CONTENT } from './other'
-import type { ToolContent, ToolFaq } from './types'
+import type { ToolContent, ToolContentExtras, ToolFaq } from './types'
 
 export type { ToolContent, ToolFaq } from './types'
 
@@ -16,10 +19,17 @@ const BASE: Record<string, ToolContent> = {
   ...OTHER_CONTENT,
 }
 
+const EXTRAS: Record<string, ToolContentExtras> = {
+  ...TOOL_EXTRAS,
+  ...EDIT_EXTRAS,
+  ...CONVERT_EXTRAS,
+  ...OTHER_EXTRAS,
+}
+
 /** Base copy with any extras layered on (extra FAQs go after the base ones). */
 const CONTENT: Record<string, ToolContent> = Object.fromEntries(
   Object.entries(BASE).map(([slug, base]) => {
-    const extra = TOOL_EXTRAS[slug]
+    const extra = EXTRAS[slug]
     if (!extra) return [slug, base]
     return [
       slug,
