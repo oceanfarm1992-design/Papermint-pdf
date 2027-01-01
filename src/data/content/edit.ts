@@ -152,7 +152,7 @@ export const EDIT_CONTENT: Record<string, ToolContent> = {
       'Fill Forms completes interactive PDF forms (AcroForm fields) such as applications, tax forms and registration sheets. Type into text fields, tick checkboxes, pick options, and optionally flatten the form so answers can no longer be edited.',
     steps: [
       'Open a PDF that has fillable form fields.',
-      'Fill in the fields shown on each page.',
+      'Fill in the fields in the list.',
       'Choose whether to flatten the form, then download the completed PDF.',
     ],
     faqs: [
@@ -171,8 +171,8 @@ export const EDIT_CONTENT: Record<string, ToolContent> = {
       'Create Fillable Forms turns any PDF into an interactive form. Place text fields and checkboxes exactly where answers should go, then share a PDF others can complete in any PDF reader.',
     steps: [
       'Open the PDF you want to turn into a form.',
-      'Choose a text field or checkbox and drag it onto the page.',
-      'Name and size each field, then download the fillable PDF.',
+      'Choose text field or checkbox, then click the page where it should go.',
+      'Give each field a clear name in the list, then download the fillable PDF.',
     ],
     faqs: [
       {

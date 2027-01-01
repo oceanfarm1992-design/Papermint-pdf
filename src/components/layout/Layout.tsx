@@ -142,6 +142,9 @@ export default function Layout() {
             <span>Files are processed in your browser — nothing is ever uploaded.</span>
           </p>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link to="/about" className="hover:text-neutral-900 dark:hover:text-white">
+              About
+            </Link>
             <Link to="/privacy" className="hover:text-neutral-900 dark:hover:text-white">
               Privacy
             </Link>

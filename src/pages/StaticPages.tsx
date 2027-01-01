@@ -47,6 +47,30 @@ export function About() {
         PDF.js; OCR uses the Tesseract engine compiled to WebAssembly. The whole site is static and
         served from a CDN — there is no backend, no database and no analytics.
       </p>
+      <h2>What the tools can’t do</h2>
+      <p>
+        A browser is not a full office suite, and we would rather say so than surprise you. Converting
+        between PDF and Word, Excel or PowerPoint keeps the text and simplifies the layout. Scanned pages
+        need text recognition before their words can be copied. Each tool page explains the limits of
+        that tool and, where there is one, a better way to do the job.
+      </p>
+      <h2>How we check our work</h2>
+      <p>
+        The source code is public on{' '}
+        <a
+          className="text-brand-700 underline dark:text-brand-400"
+          href="https://github.com/oceanfarm1992-design/Papermint-pdf"
+          rel="noopener"
+        >
+          GitHub
+        </a>
+        , so anyone can confirm that files are not uploaded. Automated tests run the tools on sample
+        documents. If something on the site is wrong or unclear, please{' '}
+        <a className="text-brand-700 underline dark:text-brand-400" href="/contact">
+          tell us
+        </a>
+        .
+      </p>
       <h2>How the site is funded</h2>
       <p>
         The tools are free and stay free. To pay for running and improving the site, our guide articles
@@ -201,6 +225,27 @@ export function Contact() {
         >
           {CONTACT_EMAIL}
         </a>
+      </p>
+      <h2>Reporting a problem with a tool</h2>
+      <p>These details help us find the cause:</p>
+      <ul>
+        <li>which tool you used and what you expected to happen;</li>
+        <li>the exact message you saw, if there was one;</li>
+        <li>your browser and device, for example Chrome on Windows or Safari on an iPhone;</li>
+        <li>roughly how large the file is and how many pages it has.</li>
+      </ul>
+      <p>
+        Please don’t send us confidential documents. We never see the files you open in the tools, and a
+        description is usually enough. If an example is needed, make one without personal information.
+      </p>
+      <h2>Corrections and ideas</h2>
+      <p>
+        If you find a mistake in a guide, send us the address of the page and what should change.
+        Suggestions for new tools are welcome too. Before you write, the{' '}
+        <a className="text-brand-700 underline dark:text-brand-400" href="/faq">
+          frequently asked questions
+        </a>{' '}
+        may already have the answer.
       </p>
     </Page>
   )
