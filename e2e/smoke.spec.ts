@@ -10,10 +10,21 @@ test.describe('app shell', () => {
   })
 
   test('static pages load', async ({ page }) => {
-    for (const path of ['/about', '/privacy', '/faq']) {
+    for (const path of ['/about', '/privacy', '/terms', '/faq']) {
       await page.goto(path)
       await expect(page.getByRole('main')).toBeVisible()
       await expect(page.getByRole('heading').first()).toBeVisible()
+    }
+  })
+
+  test('tools ask for agreement to the terms before a file is added', async ({ page }) => {
+    for (const path of ['/tool/merge-pdf', '/tool/sign-pdf', '/tool/compare-pdf']) {
+      await page.goto(path)
+      await expect(page.getByText('By adding a file, you agree to our')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Terms and Conditions' })).toHaveAttribute(
+        'href',
+        '/terms',
+      )
     }
   })
 

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { CONTACT_EMAIL } from '@/data/meta'
 import { TOOLS } from '@/data/tools'
 import { useSeo, useJsonLd } from '@/hooks/useSeo'
@@ -153,30 +154,202 @@ export function Privacy() {
   )
 }
 
+/** Change this date whenever the wording of the terms changes. */
+const TERMS_UPDATED = 'January 1, 2027'
+
 export function Terms() {
   useSeo({
-    title: 'Terms of Use — Privacy PDF Tools',
+    title: 'Terms and Conditions — Privacy PDF Tools',
     description:
-      'Terms of use for Privacy PDF Tools — free, provided as-is, MIT-licensed PDF tools that run entirely in your browser.',
+      'Terms and conditions for Privacy PDF Tools: free PDF tools that run in your browser, provided as-is. What you can do, what to check, and limits on our liability.',
     path: '/terms',
   })
   return (
-    <Page title="Terms of Use">
-      <p>Privacy PDF Tools is provided free of charge, as is, in the hope that it is useful.</p>
-      <h2>Use</h2>
-      <ul>
-        <li>You may use the tools for any lawful personal or commercial purpose.</li>
-        <li>Only unlock or redact documents you have the right to modify.</li>
-        <li>Removing passwords requires knowing the password — the tools do not break encryption.</li>
-      </ul>
-      <h2>No warranty</h2>
-      <p>
-        The software is provided “as is”, without warranty of any kind. Always keep your original files;
-        verify results before deleting sources. In no event shall the authors be liable for any claim or
-        damages arising from the use of the software.
+    <Page title="Terms and Conditions">
+      <p className="text-sm">Last updated: {TERMS_UPDATED}</p>
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+        The short version: the tools are free and come with no guarantee. Keep your original files, check
+        every result before you rely on it, and only work on documents you are allowed to use. This
+        summary is for convenience; the full terms below are what apply.
       </p>
-      <h2>License</h2>
-      <p>The source code is available under the MIT License.</p>
+
+      <h2>1. Agreeing to these terms</h2>
+      <p>
+        These terms are an agreement between you and the operator of Privacy PDF Tools (“we”, “us”),
+        covering privacypdftools.com, its tools and its guides (the “Service”). By adding a file to a
+        tool, or otherwise using the Service, you agree to them. If you do not agree, please do not use
+        the Service.
+      </p>
+      <p>
+        If you are not old enough to enter a contract where you live, you may use the Service only with
+        the permission of a parent or guardian. If you use it for a company or other organization, you
+        confirm that you are allowed to accept these terms for it.
+      </p>
+
+      <h2>2. What the Service does</h2>
+      <p>
+        The tools process files in your own browser, on your own device. We do not receive, see, store or
+        back up your files, so we cannot recover a lost file, a failed result or a forgotten password.
+        Our{' '}
+        <Link className="underline" to="/privacy">
+          Privacy Policy
+        </Link>{' '}
+        explains this in more detail.
+      </p>
+
+      <h2>3. Your responsibilities</h2>
+      <p>You are responsible for the files you work on and for how you use the results. You agree to:</p>
+      <ul>
+        <li>use the Service only in ways that are legal where you live and where you work;</li>
+        <li>work only on documents that you own or have permission to use and change;</li>
+        <li>
+          remove a password or other protection only when you know the password and have the right to
+          remove it;
+        </li>
+        <li>
+          keep a copy of your original files, and check each result before you use, send or delete it;
+        </li>
+        <li>keep your own device, browser and passwords safe.</li>
+      </ul>
+
+      <h2>4. What you must not do</h2>
+      <p>You must not use the Service to:</p>
+      <ul>
+        <li>forge or falsify documents or signatures, impersonate anyone, or commit fraud;</li>
+        <li>infringe anyone’s copyright, privacy, confidentiality or other rights;</li>
+        <li>create or spread malware or illegal content;</li>
+        <li>attack, overload or interfere with the website.</li>
+      </ul>
+
+      <h2>5. Limits of particular tools</h2>
+      <ul>
+        <li>
+          <strong>Redaction and metadata removal:</strong> open the finished file and confirm that
+          everything sensitive is gone before you share it.
+        </li>
+        <li>
+          <strong>Signatures:</strong> Sign PDF adds a visual signature. It is not a certificate-based
+          digital signature and does not verify who signed. Check whether your document needs something
+          else.
+        </li>
+        <li>
+          <strong>Passwords:</strong> protection is only as strong as the password you choose, and some
+          PDF software ignores permission settings such as “no printing”.
+        </li>
+        <li>
+          <strong>Conversion, OCR, comparison, compression and summaries:</strong> results can contain
+          mistakes, miss content, or change layout and quality.
+        </li>
+      </ul>
+
+      <h2>6. No professional advice</h2>
+      <p>
+        Our tools, guides and comparisons are general information. They are not legal, medical,
+        financial, security or compliance advice. We do not promise that the Service meets the rules of
+        any particular profession, industry or country. If you have such duties, check that the Service
+        suits them before you use it.
+      </p>
+
+      <h2>7. No warranty</h2>
+      <p>
+        <strong>
+          To the fullest extent the law allows, the Service is provided “as is” and “as available”,
+          without warranties of any kind, whether express or implied. This includes any implied
+          warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement.
+          We do not promise that the Service will be uninterrupted, secure or free of errors, or that a
+          result will be correct or accepted by anyone.
+        </strong>
+      </p>
+
+      <h2>8. Limit of our liability</h2>
+      <p>
+        <strong>
+          To the fullest extent the law allows, we, and the people who contribute to the Service, are not
+          liable for any loss or damage arising from the Service or from being unable to use it. This
+          includes lost or damaged files, disclosed information, lost profits, lost business, and
+          indirect or consequential loss. It applies whatever the legal basis of the claim, including
+          contract and negligence, and even if we were told the loss was possible. Where the law does not
+          let us exclude liability completely, our liability is limited to the smallest amount the law
+          allows.
+        </strong>
+      </p>
+
+      <h2 id="your-rights">9. Rights these terms do not take away</h2>
+      <p>
+        Some countries give people, especially consumers, rights that a contract cannot remove. Nothing
+        in these terms excludes or limits those rights, or any liability that cannot legally be excluded
+        or limited. Depending on where you live, this can include liability for death or personal injury
+        caused by negligence, for fraud, for intentional or grossly negligent conduct, or under product
+        liability law.
+      </p>
+
+      <h2>10. Claims caused by misuse</h2>
+      <p>
+        If you use the Service for a business or other organization, and someone else makes a claim
+        against us because you broke these terms or the law, you agree to cover the reasonable losses and
+        legal costs that this causes us, to the extent the law allows. This section does not apply to
+        consumers.
+      </p>
+
+      <h2>11. Other companies’ services, links and ads</h2>
+      <p>
+        The website may link to other websites, show ads on guide articles, and download OCR language
+        files from another provider. We do not control those companies, and their own terms apply. To the
+        fullest extent the law allows, we are not responsible for their content, products or actions.
+      </p>
+
+      <h2>12. Ownership and names</h2>
+      <p>
+        Your files and your results stay yours; we claim no rights in them. The source code of Privacy
+        PDF Tools is available under the MIT License, and nothing in these terms limits your rights under
+        that license. Other software included in the Service has its own licenses.
+      </p>
+      <p>
+        Product and company names that appear in our guides and tools belong to their owners. We mention
+        them only to describe or compare products. We are not connected to or endorsed by those
+        companies.
+      </p>
+      <p>
+        If you think something on this website is wrong or infringes your rights, email us with the page
+        address and the details, and we will look into it.
+      </p>
+
+      <h2>13. Donations</h2>
+      <p>
+        Donations are voluntary gifts that help run the Service. They do not buy a product, support or
+        extra rights. They are not refundable, except where the law or the payment provider’s rules say
+        otherwise.
+      </p>
+
+      <h2>14. Changes to the Service and these terms</h2>
+      <p>
+        We may change, pause or end any part of the Service at any time. We may also update these terms,
+        and we will change the date at the top when we do. New terms apply only to use after that date.
+      </p>
+
+      <h2>15. Solving problems and local law</h2>
+      <p>
+        If you have a problem with the Service, please email us first and give us 30 days to try to put
+        it right. This does not stop you from going to court or to a consumer authority, and it does not
+        shorten any legal deadline. If you are a consumer, you keep the protection of the laws of the
+        country where you live.
+      </p>
+
+      <h2>16. General</h2>
+      <p>
+        If a court decides that part of these terms cannot be enforced, the rest still applies. If we do
+        not enforce a term right away, we can still do so later. These terms are the whole agreement
+        between you and us about using the Service.
+      </p>
+
+      <h2>17. Contact</h2>
+      <p>
+        Email us at{' '}
+        <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>
+          {CONTACT_EMAIL}
+        </a>
+        .
+      </p>
     </Page>
   )
 }

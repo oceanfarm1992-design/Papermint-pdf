@@ -6,6 +6,7 @@ const ROUTES = [
   '/tool/merge-pdf',
   '/tool/split-pdf',
   '/privacy',
+  '/terms',
   '/faq',
   '/guides',
   '/guides/ilovepdf-alternative',

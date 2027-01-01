@@ -11,6 +11,7 @@ import OptionsForm from '@/components/OptionsForm'
 import ProgressPanel from '@/components/ProgressPanel'
 import ResultsPanel from '@/components/ResultsPanel'
 import PrivacyNote from '@/components/PrivacyNote'
+import TermsNotice from '@/components/TermsNotice'
 import ToolGuide from '@/components/ToolGuide'
 import NotFound from '@/pages/NotFound'
 import { assertReasonableSize, friendlyError, isAbort } from '@/utils/errors'
@@ -201,6 +202,7 @@ export default function ToolPage() {
               </div>
             )}
 
+            {files.length === 0 && <TermsNotice />}
             <FileDropzone
               accept={tool.accept}
               multiple={tool.multiple}

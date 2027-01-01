@@ -171,9 +171,9 @@ const STATIC = [
   },
   {
     path: '/terms',
-    title: 'Terms of Use — Privacy PDF Tools',
+    title: 'Terms and Conditions — Privacy PDF Tools',
     description:
-      'Terms of use for Privacy PDF Tools — free, provided as-is, MIT-licensed PDF tools that run entirely in your browser.',
+      'Terms and conditions for Privacy PDF Tools: free PDF tools that run in your browser, provided as-is. What you can do, what to check, and limits on our liability.',
   },
   {
     path: '/contact',
