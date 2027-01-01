@@ -5,6 +5,7 @@ import type { ToolDef } from '@/types/tool'
 import { CATEGORIES } from '@/data/tools'
 import { seoName } from '@/data/seo'
 import PrivacyNote from '@/components/PrivacyNote'
+import TermsNotice from '@/components/TermsNotice'
 import FileDropzone from '@/components/FileDropzone'
 
 interface Props {
@@ -44,6 +45,7 @@ export default function ToolShell({ tool, file, files, onFiles, wide, children }
           {tool.note}
         </p>
       )}
+      {!hasInput && <TermsNotice />}
       {!hasInput && onFiles ? (
         <FileDropzone accept={tool.accept} multiple={tool.multiple} onFiles={onFiles} />
       ) : (
