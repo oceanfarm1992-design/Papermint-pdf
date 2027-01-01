@@ -22,7 +22,7 @@ export const EDIT_CONTENT: Record<string, ToolContent> = {
       },
       {
         q: 'Does it work with every language?',
-        a: 'New text works best with Latin-script languages. Unusual embedded fonts and scripts such as Arabic are approximated with the closest standard font.',
+        a: 'Yes, you can type in any language. Unusual fonts are replaced with the closest standard font, and scripts such as Sinhala, Tamil or Arabic are drawn with the fonts of your own device.',
       },
     ],
   },

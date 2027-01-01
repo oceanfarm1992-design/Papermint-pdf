@@ -5,7 +5,14 @@
  */
 import type { ProcessFn } from '@/types/tool'
 import { openWithPdfJs } from '@/utils/pdf'
-import { extractLines, headingLevel, pagesToPlainText } from '@/utils/pdfText'
+import {
+  extractLines,
+  headingLevel,
+  pagesToPlainText,
+  toBlocks,
+  type TextLine,
+  type TextSpan,
+} from '@/utils/pdfText'
 import { baseName } from '@/utils/format'
 import { UserError } from '@/utils/errors'
 
@@ -15,41 +22,85 @@ const STOPWORDS = new Set(
   ),
 )
 
-function tokenize(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? []).filter(
-    (w) => w.length > 2 && !STOPWORDS.has(w),
-  )
+function isTerm(word: string): boolean {
+  const w = word.toLowerCase()
+  if (STOPWORDS.has(w)) return false
+  // Two letters are usually noise, unless they are an abbreviation such as AI or EU
+  return w.length > 2 || /^\p{Lu}{2}$/u.test(word)
 }
 
-function splitSentences(text: string): string[] {
-  return text
-    .replace(/\s+/g, ' ')
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 25 && s.length < 600)
+function wordsOf(text: string): string[] {
+  return text.match(/[\p{L}\p{Nd}][\p{L}\p{Nd}'-]*/gu) ?? []
 }
+
+function tokenize(text: string): string[] {
+  return wordsOf(text)
+    .filter(isTerm)
+    .map((w) => w.toLowerCase())
+}
+
+/** Abbreviations whose full stop does not end a sentence, above all before a number or name. */
+const ABBREVIATION =
+  /(?:^|[\s(“"'])(?:Nos?|Dr|Mrs?|Ms|Prof|Rev|Hon|St|Sr|Jr|vs?|cf|e\.g|i\.e|al|etc|eds?|Art|Arts|Sec|Ch|Fig|Figs|Vol|pp?|para|paras|Reg|Ref|Inc|Ltd|Co|Corp|Gen|Gov|approx|\p{Lu}|(?:\p{Lu}\.)+\p{Lu})\.$/u
+
+export function splitSentences(text: string): string[] {
+  const out: string[] = []
+  let current = ''
+  for (const part of text
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?][”"')⁰¹²³⁴⁵⁶⁷⁸⁹]*)\s+(?=[\p{Lu}\d“"(])/u)) {
+    current = current ? `${current} ${part}` : part
+    if (ABBREVIATION.test(current)) continue
+    out.push(current)
+    current = ''
+  }
+  if (current) out.push(current)
+  return out.map((s) => s.trim()).filter((s) => s.length > 25 && s.length < 600)
+}
+
+/** Sentences from the running text only: no headings, tables, contents or footnotes. */
+function bodySentences(pages: TextLine[][], medianSize: number): string[] {
+  const seen = new Set<string>()
+  return pages
+    .flatMap((lines) => toBlocks(lines, medianSize))
+    .flatMap((b) => (b.kind === 'paragraph' && !b.spans[0]?.sup ? splitSentences(plain(b.spans)) : []))
+    .filter((s) => {
+      if (!/[.!?][”"')]*$/.test(s) || /\.{5,}/.test(s) || seen.has(s)) return false
+      seen.add(s)
+      return true
+    })
+}
+
+/** Text without footnote numbers */
+const plain = (spans: TextSpan[]) =>
+  spans
+    .filter((s) => !(s.sup && /^\d+$/.test(s.text.trim())))
+    .map((s) => s.text)
+    .join('')
+    .trim()
 
 async function requireText(
   file: File,
   onProgress: (f: number) => void,
   signal: AbortSignal,
-): Promise<string> {
-  const { pages } = await extractLines(file, onProgress, signal)
+): Promise<{ text: string; pages: TextLine[][]; medianSize: number }> {
+  const { pages, medianSize } = await extractLines(file, onProgress, signal)
   const text = pagesToPlainText(pages)
   if (text.trim().length < 40) {
     throw new UserError('Not enough selectable text found. If this is a scanned PDF, run OCR PDF first.')
   }
-  return text
+  return { text, pages, medianSize }
 }
 
 export const summarize: ProcessFn = async (files, options, ctx) => {
   const file = files[0]
   if (!file) throw new UserError('No file selected.')
   ctx.onProgress(0.05, 'Extracting text')
-  const text = await requireText(file, (f) => ctx.onProgress(f * 0.7), ctx.signal)
+  const { text, pages, medianSize } = await requireText(file, (f) => ctx.onProgress(f * 0.7), ctx.signal)
 
   ctx.onProgress(0.8, 'Scoring sentences')
-  const sentences = splitSentences(text)
+  const joined = bodySentences(pages, medianSize)
+  const sentences = joined.length > 0 ? joined : splitSentences(text)
   if (sentences.length === 0) throw new UserError('Could not find complete sentences to summarize.')
 
   const freq = new Map<string, number>()
@@ -86,20 +137,25 @@ export const keywords: ProcessFn = async (files, _options, ctx) => {
   const file = files[0]
   if (!file) throw new UserError('No file selected.')
   ctx.onProgress(0.05, 'Extracting text')
-  const text = await requireText(file, (f) => ctx.onProgress(f * 0.7), ctx.signal)
+  const { text } = await requireText(file, (f) => ctx.onProgress(f * 0.7), ctx.signal)
 
   ctx.onProgress(0.85, 'Ranking terms')
-  const words = tokenize(text)
   const uni = new Map<string, number>()
   const bi = new Map<string, number>()
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i]
-    if (!w) continue
-    uni.set(w, (uni.get(w) ?? 0) + 1)
-    const next = words[i + 1]
-    if (next) {
-      const pair = `${w} ${next}`
-      bi.set(pair, (bi.get(pair) ?? 0) + 1)
+  const label = (w: string) => (w.length === 2 ? w : w.toLowerCase())
+  // A phrase is two words side by side: nothing skipped, no punctuation between
+  for (const stretch of text.split(/[.,;:!?()[\]“”"|]+|\n{2,}/)) {
+    let before: string | null = null
+    for (const word of wordsOf(stretch)) {
+      if (!isTerm(word)) {
+        before = null
+        continue
+      }
+      const w = label(word)
+      uni.set(w, (uni.get(w) ?? 0) + 1)
+      const isNumber = /^\d/.test(w)
+      if (before && !isNumber) bi.set(`${before} ${w}`, (bi.get(`${before} ${w}`) ?? 0) + 1)
+      before = isNumber ? null : w
     }
   }
   const topUni = [...uni.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25)
@@ -156,12 +212,15 @@ export const outline: ProcessFn = async (files, _options, ctx) => {
         (f) => ctx.onProgress(0.3 + f * 0.6),
         ctx.signal,
       )
-      lines.push('_No embedded bookmarks — headings detected from font sizes._', '')
+      lines.push(
+        '_No embedded bookmarks — headings detected from their size, bold type and numbering._',
+        '',
+      )
       let found = 0
       pages.forEach((pageLines, p) => {
         for (const line of pageLines) {
           const level = headingLevel(line, medianSize)
-          if (level > 0 && line.text.length < 100) {
+          if (level > 0 && line.text.length < 200) {
             lines.push(`${level === 2 ? '  ' : ''}- ${line.text} _(p. ${p + 1})_`)
             found++
           }

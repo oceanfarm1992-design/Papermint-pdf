@@ -1,5 +1,6 @@
 import { Util } from 'pdfjs-dist'
 import type { PDFPageProxy } from 'pdfjs-dist'
+import { getFontNames, isBoldName, isItalicName } from './pdfText'
 
 export type FontFamily = 'sans' | 'serif' | 'mono'
 
@@ -39,13 +40,18 @@ export async function extractEditableSpans(page: PDFPageProxy, pageIndex: number
   const viewport = page.getViewport({ scale: 1 })
   const tc = await page.getTextContent()
   const styles = tc.styles as Record<string, { fontFamily?: string; ascent?: number; descent?: number }>
+  // Text items only carry made-up font ids; the real names tell bold and italic
+  const names = await getFontNames(
+    page,
+    tc.items.map((it) => ('str' in it ? it.fontName : '')),
+  )
   const spans: EditSpan[] = []
   let n = 0
 
   for (const item of tc.items) {
     if (!('str' in item) || !item.str.trim()) continue
-    const fontName = item.fontName ?? ''
-    const style = styles[fontName]
+    const style = styles[item.fontName]
+    const fontName = names.get(item.fontName) ?? ''
     // Map the item's text-space transform into viewport (top-left) space.
     const tx = Util.transform(viewport.transform, item.transform)
     const size = Math.hypot(tx[2], tx[3]) || Math.abs(tx[3]) || 10
@@ -54,8 +60,8 @@ export async function extractEditableSpans(page: PDFPageProxy, pageIndex: number
     const width = item.width || size * item.str.length * 0.5
     const ascent = (style?.ascent ?? 0.8) * size
     const descent = Math.abs(style?.descent ?? 0.2) * size
-    const bold = /bold|black|heavy|semibold|-bd|,bold/i.test(fontName)
-    const italic = /italic|oblique|-it|,italic/i.test(fontName)
+    const bold = isBoldName(fontName)
+    const italic = isItalicName(fontName)
 
     spans.push({
       id: `s${pageIndex}_${n++}`,

@@ -1,15 +1,19 @@
 import {
   LineCapStyle,
+  LineJoinStyle,
   StandardFonts,
   degrees,
+  popGraphicsState,
+  pushGraphicsState,
   rgb,
+  setLineJoin,
   type PDFDocument,
   type PDFFont,
   type PDFPage,
 } from '@cantoo/pdf-lib'
 import { openWithPdfLib, savePdfBlob } from '@/utils/pdf'
 import { displaySize, visualToContent } from '@/utils/stamp'
-import { winAnsiSafe } from '@/utils/textLayout'
+import { drawAnyText } from '@/utils/unicodeText'
 import { hexToRgb01, isBox, type Anno, type BoxAnno, type FontFamily } from './annotations'
 
 /** Map an extracted font (family + style) to the closest standard PDF font. */
@@ -131,18 +135,24 @@ export async function applyAnnotations(file: File, annos: Anno[]): Promise<Blob>
       case 'highlight': {
         const pts = anno.points
         const opacity = anno.kind === 'highlight' ? 0.4 : 1
-        for (let i = 0; i + 3 < pts.length; i += 2) {
-          const s = mapPt(pts[i] ?? 0, pts[i + 1] ?? 0)
-          const e = mapPt(pts[i + 2] ?? 0, pts[i + 3] ?? 0)
-          page.drawLine({
-            start: s,
-            end: e,
-            thickness: anno.strokeWidth,
-            color,
-            opacity,
-            lineCap: LineCapStyle.Round,
-          })
-        }
+        const moves = pts.length >= 4 ? pts.length / 2 : 0
+        const path = Array.from({ length: moves }, (_, i) => {
+          const pt = mapPt(pts[i * 2] ?? 0, pts[i * 2 + 1] ?? 0)
+          // SVG paths point down, PDF pages up
+          return `${i === 0 ? 'M' : 'L'} ${pt.x} ${-pt.y}`
+        }).join(' ')
+        if (!path) break
+        // One stroke for the whole line: separate pieces would darken where they overlap
+        page.pushOperators(pushGraphicsState(), setLineJoin(LineJoinStyle.Round))
+        page.drawSvgPath(path, {
+          x: 0,
+          y: 0,
+          borderColor: color,
+          borderWidth: anno.strokeWidth,
+          borderOpacity: opacity,
+          borderLineCap: LineCapStyle.Round,
+        })
+        page.pushOperators(popGraphicsState())
         break
       }
       case 'note': {
@@ -211,11 +221,10 @@ function drawTextBlock(
   const lineHeight = size * 1.25
   const lines = (anno.text ?? '').split('\n')
   lines.forEach((line, i) => {
-    const safe = winAnsiSafe(font, line)
-    if (!safe) return
+    if (!line) return
     const baselineY = anno.y + padding + size * 0.85 + i * lineHeight
     const p = mapPt(anno.x + padding, baselineY)
-    page.drawText(safe, { x: p.x, y: p.y, size, font, color, rotate: degrees(rot) })
+    drawAnyText(page, line, { x: p.x, y: p.y, size, font, color, rotate: rot })
   })
 }
 

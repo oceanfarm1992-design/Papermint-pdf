@@ -120,7 +120,7 @@ export const CONVERT_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'What the HTML contains',
-        text: 'You get one file without scripts or links to other files. Lines much larger than the normal text become main headings, somewhat larger lines become subheadings, and everything else becomes paragraphs. Each PDF page is its own section, and a few lines of styling set a comfortable width and font. Delete the style block if your website has its own design.',
+        text: 'You get one file without scripts or links to other files. Lines that are larger than the normal text, all in bold or numbered like “2.1” become headings, and the printed lines in between are joined into full paragraphs. Bold, italic and raised footnote numbers are kept. Each PDF page is its own section, and a few lines of styling set a comfortable width and font. Delete the style block if your website has its own design.',
       },
       {
         heading: 'Tidying up before you publish',
@@ -137,7 +137,7 @@ export const CONVERT_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'How the text is laid out',
-        text: 'Each printed line becomes one line in the file, and an empty line marks the start of a new page. Wide gaps, such as those between table columns, become two spaces. The file is saved as UTF-8, so accents and non-Latin scripts such as Arabic or Chinese are kept if the PDF contains them as real text.',
+        text: 'Each printed line becomes one line in the file, and an empty line marks the start of a new page. Wide gaps, such as those between table columns, become two spaces, and raised footnote numbers are written as ¹, ² and ³ next to their word. The file is saved as UTF-8, so accents and non-Latin scripts such as Arabic or Chinese are kept if the PDF contains them as real text.',
       },
       {
         heading: 'Two-column pages',
@@ -160,7 +160,7 @@ export const CONVERT_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'How the structure is decided',
-        text: 'The tool works out the normal text size of the document and compares every line with it. Lines at least 1.6 times as large become # headings, and lines at least 1.25 times as large become ## headings. A heading that is only bold, at the same size as the text, looks like an ordinary line to it, so you will have to mark those yourself.',
+        text: 'The tool works out the normal text size of the document and compares every line with it. Lines at least 1.6 times as large become # headings, and lines at least 1.25 times as large become ## headings. Lines at the normal size count as headings too when they are all in bold or numbered like “2.1 Results”. Printed lines are joined into full paragraphs, and bold and italic words get their Markdown marks.',
       },
       {
         heading: 'What to fix by hand',
@@ -177,7 +177,7 @@ export const CONVERT_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'Chapters and contents',
-        text: 'Lines that are clearly larger than the normal text start a new chapter and are listed in the table of contents. If the document has no such headings, the book has one chapter named after the file. Short, clear headings in the PDF therefore make the e-book much easier to move around in.',
+        text: 'Main headings start a new chapter and are listed in the table of contents. The tool finds them by their larger size, bold type or section number. If the document has no such headings, the book has one chapter named after the file. Short, clear headings in the PDF therefore make the e-book much easier to move around in.',
       },
       {
         heading: 'Which PDFs work well',
@@ -194,7 +194,7 @@ export const CONVERT_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'What the RTF file keeps',
-        text: 'The words, the line breaks and two levels of headings, which appear in bold at 18 and 14 points above 11 point text. Everything is in one plain font. Accents and other scripts are stored in a way that RTF programs understand. Pictures, tables, colours and the original fonts are not included.',
+        text: 'The words, full paragraphs, bold and italic, raised footnote numbers and two levels of headings, which appear in bold at 18 and 14 points above 11 point text. Everything is in one plain font. Accents and other scripts are stored in a way that RTF programs understand. Pictures, tables, colours and the original fonts are not included.',
       },
       {
         heading: 'RTF, DOCX or plain text?',
@@ -341,7 +341,7 @@ export const CONVERT_EXTRAS: Record<string, ToolContentExtras> = {
       },
       {
         heading: 'Limits worth knowing',
-        text: 'The built-in font covers English and Western European letters, so emoji and scripts such as Arabic or Chinese turn into question marks. Columns lined up with spaces will shift, because the letters have different widths. For a table, save the data as CSV and use Excel to PDF.',
+        text: 'Every language works, including Sinhala, Tamil, Arabic and Chinese. Scripts beyond Western European letters are drawn with the fonts of your own device and can still be searched and copied. Columns lined up with spaces will shift, because the letters have different widths. For a table, save the data as CSV and use Excel to PDF.',
       },
     ],
     faqs: [

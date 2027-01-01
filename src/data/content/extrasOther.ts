@@ -205,7 +205,7 @@ export const OTHER_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'What is in the list',
-        text: 'You get up to 25 single words with the number of times each one appears, followed by up to 15 two-word phrases that come up at least three times. Words of one or two letters are skipped, so abbreviations like “EU” or “AI” are missing. Singular and plural forms are counted separately.',
+        text: 'You get up to 25 single words with the number of times each one appears, followed by up to 15 two-word phrases that come up at least three times. Words of one or two letters are skipped, except abbreviations in capitals such as “EU” or “AI”. Singular and plural forms are counted separately.',
       },
       {
         heading: 'Using the numbers sensibly',
@@ -222,7 +222,7 @@ export const OTHER_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'Bookmarks first, headings second',
-        text: 'If the PDF has bookmarks, the outline copies them with all their levels. If not, the tool looks for lines that are clearly larger than the normal text, lists them in two levels and adds the page where each one was found. The file tells you which of the two methods was used.',
+        text: 'If the PDF has bookmarks, the outline copies them with all their levels. If not, the tool looks for lines that are larger than the normal text, all in bold or numbered like “2.1”, lists them in two levels and adds the page where each one was found. The file tells you which of the two methods was used.',
       },
       {
         heading: 'Using the outline',
