@@ -5,7 +5,7 @@ import { dropUnusedPages } from '@/utils/pdfPrune'
 import { parsePageRanges, parseRangeGroups } from '@/utils/ranges'
 import { baseName } from '@/utils/format'
 import { UserError } from '@/utils/errors'
-import { stampCenteredText, stampText, winAnsiStamp, type StampPosition } from './stampHelpers'
+import { stampCenteredText, stampText, type StampPosition } from './stampHelpers'
 
 export const merge: ProcessFn = async (files, _options, ctx) => {
   const out = await PDFDocument.create()
@@ -194,7 +194,6 @@ export const watermark: ProcessFn = async (files, options, ctx) => {
   if (!text) throw new UserError('Please enter watermark text.')
   const doc = await openWithPdfLib(file)
   const font = await doc.embedFont(StandardFonts.HelveticaBold)
-  const safe = winAnsiStamp(font, text)
   const size = Number(options.size ?? 48)
   const opacity = Math.min(1, Math.max(0.02, Number(options.opacity ?? 15) / 100))
   const colorKey = String(options.color ?? 'gray') as keyof typeof WATERMARK_COLORS
@@ -205,7 +204,7 @@ export const watermark: ProcessFn = async (files, options, ctx) => {
   for (let i = 0; i < total; i++) {
     throwIfAborted(ctx.signal)
     ctx.onProgress(i / total, `Stamping page ${i + 1}`)
-    stampCenteredText(doc.getPage(i), font, safe, size, { diagonal, color, opacity })
+    stampCenteredText(doc.getPage(i), font, text, size, { diagonal, color, opacity })
   }
   return [{ name: `${baseName(file.name)} (watermarked).pdf`, blob: await savePdfBlob(doc) }]
 }
@@ -235,22 +234,10 @@ export const headerFooter: ProcessFn = async (files, options, ctx) => {
     ctx.onProgress(i / total, `Processing page ${i + 1}`)
     const page = doc.getPage(i)
     if (headerTpl) {
-      stampText(
-        page,
-        font,
-        winAnsiStamp(font, fill(headerTpl, i + 1)),
-        size,
-        `top-${align}` as StampPosition,
-      )
+      stampText(page, font, fill(headerTpl, i + 1), size, `top-${align}` as StampPosition)
     }
     if (footerTpl) {
-      stampText(
-        page,
-        font,
-        winAnsiStamp(font, fill(footerTpl, i + 1)),
-        size,
-        `bottom-${align}` as StampPosition,
-      )
+      stampText(page, font, fill(footerTpl, i + 1), size, `bottom-${align}` as StampPosition)
     }
   }
   return [{ name: `${baseName(file.name)} (header-footer).pdf`, blob: await savePdfBlob(doc) }]

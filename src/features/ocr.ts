@@ -7,7 +7,7 @@ import {
   savePdfBlob,
   throwIfAborted,
 } from '@/utils/pdf'
-import { winAnsiSafe } from '@/utils/textLayout'
+import { winAnsiSafe } from '@/utils/winAnsi'
 import { baseName } from '@/utils/format'
 import { UserError } from '@/utils/errors'
 import type { Worker as TesseractWorker } from 'tesseract.js'

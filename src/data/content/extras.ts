@@ -78,7 +78,7 @@ export const TOOL_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'What the conversion recognizes',
-        text: 'The converter reads the text layer of the PDF and rebuilds it as Word paragraphs in reading order. Larger lines are detected as headings (Heading 1 and Heading 2), and rows of text separated by wide gaps — typical of tables and form fields — are turned into Word tables where possible. A blank line separates the content of each PDF page.',
+        text: 'The converter reads the text layer of the PDF and rebuilds it as Word paragraphs in reading order. Lines that are larger, all in bold or numbered like “2.1” become headings (Heading 1 and Heading 2), bold and italic words keep their look, footnote numbers stay raised next to their word, and rows of text separated by wide gaps — typical of tables and form fields — are turned into Word tables where possible. A blank line separates the content of each PDF page.',
       },
       {
         heading: 'What it does not do',
@@ -131,7 +131,7 @@ export const TOOL_EXTRAS: Record<string, ToolContentExtras> = {
     details: [
       {
         heading: 'Editing existing text',
-        text: '“Edit existing text” lets you click a line that is already in the PDF and retype it. The tool covers the original with white and redraws your text in the closest matching standard font (serif, sans or mono), at the same size and position — usually indistinguishable for ordinary documents.',
+        text: '“Edit existing text” lets you click a line that is already in the PDF and retype it. The tool covers the original with white and redraws your text in the closest matching standard font (serif, sans or mono), at the same size and position — bold and italic lines stay bold and italic. The result is very close for ordinary documents, but unusual fonts can look a little different.',
       },
       {
         heading: 'Annotation tools',

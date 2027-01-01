@@ -6,10 +6,19 @@ import {
   renderPageToCanvas,
   throwIfAborted,
 } from '@/utils/pdf'
-import { extractLines, headingLevel, pagesToPlainText, escapeHtml, type TextLine } from '@/utils/pdfText'
+import {
+  extractLines,
+  pagesToPlainText,
+  escapeHtml,
+  spansToHtml,
+  toBlocks,
+  type TextBlock,
+  type TextLine,
+  type TextSpan,
+} from '@/utils/pdfText'
 import { baseName } from '@/utils/format'
 import { UserError } from '@/utils/errors'
-import type { DocxBlock } from './officeBuilders'
+import type { DocxBlock, EpubChapter } from './officeBuilders'
 
 const pad = (n: number, width: number) => String(n).padStart(width, '0')
 
@@ -131,6 +140,19 @@ export const pdfToTxt: ProcessFn = async (files, _options, ctx) => {
   return outputs
 }
 
+function spansToMarkdown(spans: TextSpan[]): string {
+  return spans
+    .map((s) => {
+      if (s.sup) return `<sup>${s.text}</sup>`
+      const mark = `${s.bold ? '**' : ''}${s.italic ? '*' : ''}`
+      if (!mark) return s.text
+      // Markdown needs the marks to touch the words, not the spaces around them
+      const [, before = '', core = '', after = ''] = /^(\s*)(.*?)(\s*)$/s.exec(s.text) ?? []
+      return core ? `${before}${mark}${core}${[...mark].reverse().join('')}${after}` : s.text
+    })
+    .join('')
+}
+
 export const pdfToMarkdown: ProcessFn = async (files, _options, ctx) => {
   const file = files[0]
   if (!file) throw new UserError('No file selected.')
@@ -141,14 +163,11 @@ export const pdfToMarkdown: ProcessFn = async (files, _options, ctx) => {
     ctx.signal,
   )
   const md: string[] = []
-  for (const lines of pages) {
-    for (const line of lines) {
-      const level = headingLevel(line, medianSize)
-      if (level === 1) md.push(`# ${line.text}`, '')
-      else if (level === 2) md.push(`## ${line.text}`, '')
-      else md.push(line.text)
-    }
-    md.push('')
+  for (const block of pages.flatMap((lines) => toBlocks(lines, medianSize))) {
+    if (block.kind === 'heading') md.push(`${'#'.repeat(block.level)} ${block.text}`, '')
+    else if (block.kind === 'paragraph') md.push(spansToMarkdown(block.spans), '')
+    // Two spaces at the end keep the line break
+    else md.push(...block.lines.map((l) => `${l.text}  `), '')
   }
   const text = md.join('\n')
   if (!text.trim())
@@ -159,6 +178,13 @@ export const pdfToMarkdown: ProcessFn = async (files, _options, ctx) => {
       blob: new Blob([text], { type: 'text/markdown;charset=utf-8' }),
     },
   ]
+}
+
+function blockToHtml(block: TextBlock): string {
+  if (block.kind === 'heading') return `<h${block.level}>${escapeHtml(block.text)}</h${block.level}>`
+  if (block.kind === 'paragraph') return `<p>${spansToHtml(block.spans)}</p>`
+  const rows = block.lines.map((l) => l.cells.map((c) => `<td>${escapeHtml(c)}</td>`).join(''))
+  return `<table>${rows.map((r) => `<tr>${r}</tr>`).join('')}</table>`
 }
 
 export const pdfToHtml: ProcessFn = async (files, _options, ctx) => {
@@ -173,12 +199,7 @@ export const pdfToHtml: ProcessFn = async (files, _options, ctx) => {
   const body: string[] = []
   pages.forEach((lines, p) => {
     body.push(`<section data-page="${p + 1}">`)
-    for (const line of lines) {
-      const level = headingLevel(line, medianSize)
-      if (level === 1) body.push(`  <h1>${escapeHtml(line.text)}</h1>`)
-      else if (level === 2) body.push(`  <h2>${escapeHtml(line.text)}</h2>`)
-      else body.push(`  <p>${escapeHtml(line.text)}</p>`)
-    }
+    for (const block of toBlocks(lines, medianSize)) body.push(`  ${blockToHtml(block)}`)
     body.push('</section>')
   })
   const title = escapeHtml(baseName(file.name))
@@ -193,6 +214,7 @@ export const pdfToHtml: ProcessFn = async (files, _options, ctx) => {
   h1,h2{font-family:system-ui,sans-serif;line-height:1.25}
   section{margin-bottom:2.5rem;border-bottom:1px solid #eee;padding-bottom:1.5rem}
   p{margin:0 0 .7em}
+  td{padding:.15em 1em .15em 0;vertical-align:top}
 </style>
 </head>
 <body>
@@ -217,73 +239,21 @@ export const pdfToWord: ProcessFn = async (files, _options, ctx) => {
 
   const blocks: DocxBlock[] = []
   let hasText = false
-  // A "column line" is one whose content split into ≥2 cells on wide gaps —
-  // the hallmark of a form field pair or a table row.
-  const isColumnLine = (l: TextLine) => l.cells.length >= 2
-
-  for (let p = 0; p < pages.length; p++) {
-    const lines = pages[p]
-    if (!lines) continue
-    if (p > 0) blocks.push({ text: '', columns: undefined })
-
-    let i = 0
-    while (i < lines.length) {
-      const line = lines[i]
-      if (!line) {
-        i++
-        continue
-      }
+  pages.forEach((lines, p) => {
+    if (p > 0) blocks.push({ text: '' })
+    for (const block of toBlocks(lines, medianSize)) {
       hasText = true
-      const level = headingLevel(line, medianSize)
-
-      // Headings stand alone
-      if (level === 1 || level === 2) {
-        blocks.push({ text: line.text, heading: level })
-        i++
-        continue
+      if (block.kind === 'heading') blocks.push({ text: block.text, heading: block.level })
+      else if (block.kind === 'paragraph') blocks.push({ text: block.text, spans: block.spans })
+      else {
+        // Enough rows and columns make a table; otherwise keep tab-separated columns
+        const rows = block.lines.map((l) => l.cells)
+        const cols = Math.max(...rows.map((r) => r.length))
+        if (rows.length >= 2 && cols >= 3) blocks.push({ table: rows })
+        else for (const l of block.lines) blocks.push({ text: l.text, columns: l.cells })
       }
-
-      // Detect a contiguous run of column lines and treat it as a table when it
-      // has enough rows/columns; otherwise keep tab-separated columns.
-      if (isColumnLine(line)) {
-        const run: TextLine[] = []
-        let j = i
-        while (
-          j < lines.length &&
-          lines[j] &&
-          isColumnLine(lines[j]!) &&
-          headingLevel(lines[j]!, medianSize) === 0
-        ) {
-          run.push(lines[j]!)
-          j++
-        }
-        const maxCols = run.reduce((m, r) => Math.max(m, r.cells.length), 0)
-        const looksTabular = run.length >= 2 && maxCols >= 3
-        if (looksTabular) {
-          blocks.push({ table: run.map((r) => r.cells) })
-        } else {
-          for (const r of run) blocks.push({ text: r.text, columns: r.cells })
-        }
-        i = j
-        continue
-      }
-
-      // Plain prose line — merge with the next only when it clearly wraps
-      // (this line has no terminal punctuation and the next starts lowercase).
-      let text = line.text
-      let k = i + 1
-      while (k < lines.length) {
-        const next = lines[k]
-        if (!next || isColumnLine(next) || headingLevel(next, medianSize) > 0) break
-        if (/[.!?:;)]$/.test(text)) break
-        if (!/^[a-z(“"']/.test(next.text)) break
-        text += ` ${next.text}`
-        k++
-      }
-      blocks.push({ text })
-      i = k > i + 1 ? k : i + 1
     }
-  }
+  })
 
   if (!hasText)
     throw new UserError('No selectable text found — this looks like a scanned PDF. Use OCR PDF instead.')
@@ -341,22 +311,16 @@ export const pdfToEpub: ProcessFn = async (files, _options, ctx) => {
     ctx.signal,
   )
 
-  // Chapters: split on level-1 headings; fall back to one chapter per page block
-  const chapters: { title: string; paragraphs: string[] }[] = []
-  let current: { title: string; paragraphs: string[] } | null = null
-  for (const lines of pages) {
-    for (const line of lines) {
-      if (headingLevel(line, medianSize) === 1 && line.text.length < 90) {
-        current = { title: line.text, paragraphs: [] }
-        chapters.push(current)
-      } else {
-        if (!current) {
-          current = { title: baseName(file.name), paragraphs: [] }
-          chapters.push(current)
-        }
-        current.paragraphs.push(line.text)
-      }
+  // Chapters start at level-1 headings; text before the first one is its own chapter
+  const chapters: EpubChapter[] = []
+  for (const block of pages.flatMap((lines) => toBlocks(lines, medianSize))) {
+    if (block.kind === 'heading' && block.level === 1 && block.text.length < 120) {
+      chapters.push({ title: block.text, body: [] })
+      continue
     }
+    if (chapters.length === 0) chapters.push({ title: baseName(file.name), body: [] })
+    const html = block.kind === 'heading' ? `<h3>${escapeHtml(block.text)}</h3>` : blockToHtml(block)
+    chapters[chapters.length - 1]!.body.push(html)
   }
   if (chapters.length === 0)
     throw new UserError('No selectable text found — this looks like a scanned PDF. Use OCR PDF instead.')
@@ -385,15 +349,20 @@ export const pdfToRtf: ProcessFn = async (files, _options, ctx) => {
     return out
   }
 
+  const rtfSpan = (s: TextSpan) => {
+    const look = `${s.bold ? '\\b' : ''}${s.italic ? '\\i' : ''}${s.sup ? '\\super' : ''}`
+    return look ? `{${look} ${rtfEscape(s.text)}}` : rtfEscape(s.text)
+  }
+
   const parts: string[] = ['{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Helvetica;}}\\f0\\fs22']
   let hasText = false
   for (const lines of pages) {
-    for (const line of lines) {
+    for (const block of toBlocks(lines, medianSize)) {
       hasText = true
-      const level = headingLevel(line, medianSize)
-      if (level === 1) parts.push(`{\\b\\fs36 ${rtfEscape(line.text)}}\\par`)
-      else if (level === 2) parts.push(`{\\b\\fs28 ${rtfEscape(line.text)}}\\par`)
-      else parts.push(`${rtfEscape(line.text)}\\par`)
+      if (block.kind === 'heading')
+        parts.push(`{\\b\\fs${block.level === 1 ? 36 : 28} ${rtfEscape(block.text)}}\\par`)
+      else if (block.kind === 'paragraph') parts.push(`${block.spans.map(rtfSpan).join('')}\\sa120\\par`)
+      else for (const l of block.lines) parts.push(`${l.cells.map(rtfEscape).join('\\tab ')}\\par`)
     }
     parts.push('\\par')
   }

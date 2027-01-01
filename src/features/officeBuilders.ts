@@ -3,12 +3,14 @@
  * These generate small, valid files without any server or heavyweight library.
  */
 import JSZip from 'jszip'
-import { escapeXml } from '@/utils/pdfText'
+import { escapeXml, type TextSpan } from '@/utils/pdfText'
 
 // ─────────────────────────── DOCX ───────────────────────────
 
 export interface DocxParagraph {
   text: string
+  /** styled parts of `text`; takes precedence over it */
+  spans?: TextSpan[]
   heading?: 1 | 2
   /** when set, cells are laid out with tab stops (preserves simple columns) */
   columns?: string[]
@@ -26,6 +28,11 @@ function isTable(b: DocxBlock): b is DocxTable {
 
 /** usable page width for A4 minus 2cm margins, in twentieths of a point (dxa) */
 const CONTENT_WIDTH_DXA = 11906 - 1134 * 2
+
+function spanXml(s: TextSpan): string {
+  const props = `${s.bold ? '<w:b/>' : ''}${s.italic ? '<w:i/>' : ''}${s.sup ? '<w:vertAlign w:val="superscript"/>' : ''}`
+  return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${escapeXml(s.text)}</w:t></w:r>`
+}
 
 function paragraphXml(p: DocxParagraph): string {
   const style = p.heading ? `<w:pStyle w:val="Heading${p.heading}"/>` : ''
@@ -46,7 +53,11 @@ function paragraphXml(p: DocxParagraph): string {
       .join('')
     return `<w:p><w:pPr><w:tabs>${tabs}</w:tabs></w:pPr>${runs}</w:p>`
   }
-  return `<w:p>${style ? `<w:pPr>${style}</w:pPr>` : ''}<w:r>${runProps}<w:t xml:space="preserve">${escapeXml(p.text)}</w:t></w:r></w:p>`
+  const runs =
+    p.spans && !p.heading
+      ? p.spans.map(spanXml).join('')
+      : `<w:r>${runProps}<w:t xml:space="preserve">${escapeXml(p.text)}</w:t></w:r>`
+  return `<w:p>${style ? `<w:pPr>${style}</w:pPr>` : ''}${runs}</w:p>`
 }
 
 function tableXml(rows: string[][]): string {
@@ -429,7 +440,8 @@ export async function buildPptx(slides: PptxSlideImage[]): Promise<Blob> {
 
 export interface EpubChapter {
   title: string
-  paragraphs: string[]
+  /** XHTML elements, already escaped */
+  body: string[]
 }
 
 export async function buildEpub(chapters: EpubChapter[], bookTitle: string): Promise<Blob> {
@@ -496,7 +508,7 @@ export async function buildEpub(chapters: EpubChapter[], bookTitle: string): Pro
   )
 
   chapters.forEach((c, i) => {
-    const paras = c.paragraphs.map((p) => `<p>${escapeXml(p)}</p>`).join('\n      ')
+    const paras = c.body.join('\n      ')
     zip.file(
       `OEBPS/ch${i + 1}.xhtml`,
       `<?xml version="1.0" encoding="UTF-8"?>

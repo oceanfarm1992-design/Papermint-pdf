@@ -52,6 +52,21 @@ describe('applyAnnotations', () => {
     expect(ops).toMatch(/\bS\b/)
   })
 
+  it('draws a highlight as one stroke, so it has no darker spots', async () => {
+    const annos: Anno[] = [
+      {
+        id: 'h',
+        page: 0,
+        kind: 'highlight',
+        color: '#ffcc00',
+        points: [10, 10, 60, 40, 120, 80, 180, 90],
+        strokeWidth: 12,
+      },
+    ]
+    const ops = await pageOps(await applyAnnotations(await samplePdf(), annos), 0)
+    expect(ops.match(/\bS\b/g)).toHaveLength(1)
+  })
+
   it('writes added text', async () => {
     const annos: Anno[] = [
       {

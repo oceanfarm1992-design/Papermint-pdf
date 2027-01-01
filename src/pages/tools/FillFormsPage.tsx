@@ -14,7 +14,9 @@ import { openWithPdfLib, savePdfBlob } from '@/utils/pdf'
 import { downloadBlob } from '@/utils/download'
 import { friendlyError } from '@/utils/errors'
 import { baseName } from '@/utils/format'
-import { winAnsiSafe } from '@/utils/textLayout'
+import { winAnsiSafe } from '@/utils/winAnsi'
+import { setUnicodeField } from '@/utils/unicodeField'
+import { needsUnicode } from '@/utils/unicodeText'
 import { StandardFonts } from '@cantoo/pdf-lib'
 
 interface FieldInfo {
@@ -83,8 +85,12 @@ export default function FillFormsPage({ tool }: { tool: ToolDef }) {
       for (const f of fields) {
         const v = values[f.name]
         try {
-          if (f.kind === 'text') form.getTextField(f.name).setText(winAnsiSafe(helv, String(v ?? '')))
-          else if (f.kind === 'checkbox') {
+          if (f.kind === 'text') {
+            const text = String(v ?? '')
+            const field = form.getTextField(f.name)
+            if (needsUnicode(helv, text)) setUnicodeField(doc, field, helv, text)
+            else field.setText(winAnsiSafe(helv, text))
+          } else if (f.kind === 'checkbox') {
             if (v) form.getCheckBox(f.name).check()
             else form.getCheckBox(f.name).uncheck()
           } else if (f.kind === 'radio' && v) form.getRadioGroup(f.name).select(String(v))

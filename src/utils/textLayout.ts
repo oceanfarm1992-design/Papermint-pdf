@@ -1,4 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from '@cantoo/pdf-lib'
+import { drawAnyText, isRtl, needsUnicode, orderRtl, textWidth } from './unicodeText'
+import { winAnsiNormalize } from './winAnsi'
+
+export { winAnsiSafe } from './winAnsi'
 
 /** One inline span of a paragraph with its own styling. */
 export interface Run {
@@ -64,34 +68,6 @@ function pickFont(f: FontSet, s: { bold?: boolean; italic?: boolean; mono?: bool
   return f.regular
 }
 
-/**
- * Standard PDF fonts only support WinAnsi. Replace anything the font cannot
- * encode so drawText never throws mid-conversion. Every non-ASCII character is
- * written as a \u escape so the source can't be corrupted into an accidental
- * regex range that swallows ordinary letters.
- */
-export function winAnsiSafe(font: PDFFont, text: string): string {
-  const cleaned = text
-    .replace(/[‘’‚]/g, "'")
-    .replace(/[“”„]/g, '"')
-    .replace(/[–—]/g, '-')
-    .replace(/…/g, '...')
-    // Collapse assorted Unicode spaces (nbsp, en/em spaces, zero-width, BOM, tab).
-    .replace(/[\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g, ' ')
-    .replace(/[\u200b-\u200f\ufeff]/g, '')
-    .replace(/[\r\n]/g, ' ')
-  let out = ''
-  for (const ch of cleaned) {
-    try {
-      font.encodeText(ch)
-      out += ch
-    } catch {
-      out += '?'
-    }
-  }
-  return out
-}
-
 interface Piece {
   text: string
   font: PDFFont
@@ -107,6 +83,38 @@ interface VisualLine {
   pieces: Piece[]
   width: number
   height: number
+}
+
+/**
+ * Plain quotes and spaces for text the standard font draws; anything else is
+ * left as typed, because scripts such as Sinhala need their invisible joiners.
+ */
+function winAnsiKeepJoiners(font: PDFFont, text: string): string {
+  return needsUnicode(font, text) ? text.replace(/[\u00a0\u202f\r\n\t]/g, ' ') : winAnsiNormalize(text)
+}
+
+/** Split into what a reader sees as single letters, so marks stay with their letter. */
+function graphemes(text: string): string[] {
+  if (typeof Intl === 'undefined' || !('Segmenter' in Intl)) return [...text]
+  return Array.from(new Intl.Segmenter().segment(text), (s) => s.segment)
+}
+
+/** Does this line start with a right-to-left word? */
+function lineIsRtl(line: VisualLine): boolean {
+  const first = line.pieces.find((p) => /\p{L}/u.test(p.text))
+  return first !== undefined && isRtl(first.text)
+}
+
+/** Draw one wrapped line with its left edge at `x`, in reading order for its script. */
+function drawLine(page: PDFPage, line: VisualLine, x: number, y: number): void {
+  const pieces = orderRtl(line.pieces, (p) => p.text)
+  pieces.forEach((p, i) => {
+    // Gaps belong between words: keep each gap's size when the words are reordered
+    if (pieces === line.pieces) x += p.lead
+    else if (i > 0) x += Math.max(p.lead, pieces[i - 1]!.lead)
+    if (p.text) drawAnyText(page, p.text, { x, y, size: p.size, font: p.font, color: p.color })
+    x += p.w
+  })
 }
 
 /** Break a paragraph's runs into wrapped visual lines that fit `maxWidth`. */
@@ -125,8 +133,7 @@ function wrapRuns(runs: Run[], fonts: FontSet, defaultSize: number, maxWidth: nu
     const font = pickFont(fonts, run)
     const size = run.size ?? defaultSize
     const color = run.color ?? BODY
-    const safe = winAnsiSafe(font, run.text)
-    for (const part of safe.split(/(\s+)/)) {
+    for (const part of winAnsiKeepJoiners(font, run.text).split(/(\s+)/)) {
       if (part === '') continue
       if (/^\s+$/.test(part)) {
         pendingSpace = true
@@ -137,7 +144,7 @@ function wrapRuns(runs: Run[], fonts: FontSet, defaultSize: number, maxWidth: nu
         font,
         size,
         color,
-        w: font.widthOfTextAtSize(part, size),
+        w: textWidth(font, part, size),
         spaceBefore: pendingSpace,
       })
       pendingSpace = false
@@ -162,10 +169,10 @@ function wrapRuns(runs: Run[], fonts: FontSet, defaultSize: number, maxWidth: nu
     if (atom.w > maxWidth) {
       flush()
       let chunk = ''
-      for (const ch of atom.text) {
-        const cw = atom.font.widthOfTextAtSize(chunk + ch, atom.size)
+      for (const ch of graphemes(atom.text)) {
+        const cw = textWidth(atom.font, chunk + ch, atom.size)
         if (chunk && cw > maxWidth) {
-          const w = atom.font.widthOfTextAtSize(chunk, atom.size)
+          const w = textWidth(atom.font, chunk, atom.size)
           lines.push({
             pieces: [{ text: chunk, font: atom.font, size: atom.size, color: atom.color, w, lead: 0 }],
             width: w,
@@ -183,7 +190,7 @@ function wrapRuns(runs: Run[], fonts: FontSet, defaultSize: number, maxWidth: nu
             font: atom.font,
             size: atom.size,
             color: atom.color,
-            w: atom.font.widthOfTextAtSize(chunk, atom.size),
+            w: textWidth(atom.font, chunk, atom.size),
             lead: 0,
           },
         ]
@@ -242,21 +249,18 @@ function drawParagraph(L: Layout, para: Paragraph): void {
   if (para.pageBreak && !L.atPageTop()) L.newPage()
   L.y -= para.spaceBefore ?? 0
 
+  const rtl = lineIsRtl(lines[0]!)
   for (const line of lines) {
     if (L.y - line.height < MARGIN) L.newPage()
     L.y -= line.height
-    const align = para.align ?? 'left'
-    let x =
+    const align = para.align ?? (rtl ? 'right' : 'left')
+    const x =
       align === 'center'
         ? MARGIN + (L.maxWidth - line.width) / 2
         : align === 'right'
           ? MARGIN + (L.maxWidth - line.width)
           : MARGIN
-    for (const p of line.pieces) {
-      x += p.lead
-      if (p.text) L.page.drawText(p.text, { x, y: L.y, size: p.size, font: p.font, color: p.color })
-      x += p.w
-    }
+    drawLine(L.page, line, x, L.y)
   }
 }
 
@@ -294,13 +298,8 @@ function drawTable(L: Layout, table: TableBlock): void {
       let ty = top - CELL_PAD
       for (const line of wrapped[c]!) {
         ty -= line.height
-        let tx = x + CELL_PAD
-        for (const p of line.pieces) {
-          tx += p.lead
-          if (p.text)
-            L.page.drawText(p.text, { x: tx, y: ty, size: p.size, font: p.font, color: p.color })
-          tx += p.w
-        }
+        const tx = lineIsRtl(line) ? x + colW - CELL_PAD - line.width : x + CELL_PAD
+        drawLine(L.page, line, tx, ty)
       }
     }
     L.y = top - rowH

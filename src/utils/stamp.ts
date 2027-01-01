@@ -1,4 +1,5 @@
-import { degrees, rgb, type PDFFont, type PDFPage, type RGB } from '@cantoo/pdf-lib'
+import { rgb, type PDFFont, type PDFPage, type RGB } from '@cantoo/pdf-lib'
+import { drawAnyText, textWidth } from './unicodeText'
 
 export type StampPosition =
   'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
@@ -37,7 +38,7 @@ export function stampText(
 ): void {
   const margin = opts.margin ?? 28
   const { w: DW, h: DH, rot } = displaySize(page)
-  const textW = font.widthOfTextAtSize(text, size)
+  const textW = textWidth(font, text, size)
 
   let vx: number
   if (pos.endsWith('left')) vx = margin
@@ -47,12 +48,12 @@ export function stampText(
   const vy = pos.startsWith('top') ? DH - margin - size * 0.8 : margin
 
   const { x, y } = visualToContent(page, vx, vy)
-  page.drawText(text, {
+  drawAnyText(page, text, {
     x,
     y,
     size,
     font,
-    rotate: degrees(rot),
+    rotate: rot,
     color: opts.color ?? rgb(0.25, 0.27, 0.3),
     opacity: opts.opacity ?? 1,
   })
@@ -70,18 +71,18 @@ export function stampCenteredText(
   const { width: W, height: H } = page.getSize()
   const angleDeg = rot + (opts.diagonal ? 45 : 0)
   const a = (angleDeg * Math.PI) / 180
-  const textW = font.widthOfTextAtSize(text, size)
+  const textW = textWidth(font, text, size)
   const cx = W / 2
   const cy = H / 2
   // Offset the baseline-left origin so the text is centered on the page center
   const ox = cx - (textW / 2) * Math.cos(a) + size * 0.35 * Math.sin(a)
   const oy = cy - (textW / 2) * Math.sin(a) - size * 0.35 * Math.cos(a)
-  page.drawText(text, {
+  drawAnyText(page, text, {
     x: ox,
     y: oy,
     size,
     font,
-    rotate: degrees(angleDeg),
+    rotate: angleDeg,
     color: opts.color ?? rgb(0.4, 0.42, 0.45),
     opacity: opts.opacity ?? 0.15,
   })

@@ -112,7 +112,7 @@ export const EDIT_EXTRAS: Record<string, ToolContentExtras> = {
       },
       {
         heading: 'Which characters work',
-        text: 'New text is drawn with a standard font that covers English and Western European languages, including accents such as é, ñ and ü. Arabic, Hindi, Chinese and other scripts are not in that font and are replaced with question marks. For those, make an image of the text and place it with Add Images.',
+        text: 'New text is drawn with a standard font that covers English and Western European languages, including accents such as é, ñ and ü. Sinhala, Tamil, Arabic, Hindi, Chinese and other scripts are drawn with the fonts of your own device, and can still be searched and copied in the finished PDF.',
       },
     ],
   },
