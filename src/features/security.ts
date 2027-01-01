@@ -1,6 +1,7 @@
-import { PDFName } from '@cantoo/pdf-lib'
+import { PDFDict } from '@cantoo/pdf-lib'
 import type { ProcessFn } from '@/types/tool'
 import { openWithPdfLib, savePdfBlob, throwIfAborted } from '@/utils/pdf'
+import { dropEmbeddedMetadata, dropUnreachable } from '@/utils/pdfPrune'
 import { baseName } from '@/utils/format'
 import { UserError } from '@/utils/errors'
 
@@ -50,6 +51,9 @@ export const removeMetadata: ProcessFn = async (files, _options, ctx) => {
     if (!file) continue
     ctx.onProgress(i / files.length, `Cleaning ${file.name}`)
     const doc = await openWithPdfLib(file)
+    // Clear the whole dictionary first: apps add custom entries such as Company
+    const info = doc.context.lookup(doc.context.trailerInfo.Info)
+    if (info instanceof PDFDict) for (const key of info.keys()) info.delete(key)
     doc.setTitle('')
     doc.setAuthor('')
     doc.setSubject('')
@@ -59,12 +63,9 @@ export const removeMetadata: ProcessFn = async (files, _options, ctx) => {
     const epoch = new Date(0)
     doc.setCreationDate(epoch)
     doc.setModificationDate(epoch)
-    // Drop the XMP metadata stream if present
-    try {
-      doc.catalog.delete(PDFName.of('Metadata'))
-    } catch {
-      /* no XMP stream */
-    }
+    dropEmbeddedMetadata(doc)
+    // The old values are still in the file until unreferenced objects are dropped
+    dropUnreachable(doc)
     outputs.push({ name: `${baseName(file.name)} (clean).pdf`, blob: await savePdfBlob(doc) })
   }
   return outputs

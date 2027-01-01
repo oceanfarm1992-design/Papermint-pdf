@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib'
 import type { ProcessFn } from '@/types/tool'
 import { openWithPdfLib, savePdfBlob, throwIfAborted } from '@/utils/pdf'
+import { dropUnusedPages } from '@/utils/pdfPrune'
 import { parsePageRanges, parseRangeGroups } from '@/utils/ranges'
 import { baseName } from '@/utils/format'
 import { UserError } from '@/utils/errors'
@@ -25,6 +26,7 @@ async function subsetPdf(src: PDFDocument, indices: number[]): Promise<Blob> {
   const out = await PDFDocument.create()
   const pages = await out.copyPages(src, indices)
   for (const p of pages) out.addPage(p)
+  dropUnusedPages(out)
   return savePdfBlob(out)
 }
 

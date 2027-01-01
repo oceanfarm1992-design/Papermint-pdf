@@ -24,14 +24,14 @@ export default function ToolGuide({ tool }: { tool: ToolDef }) {
       {content && (
         <>
           <h2 id="tool-guide-heading" className="text-xl font-semibold text-neutral-900 dark:text-white">
-            About {seoName(tool)}
+            {content.headings?.about ?? `About ${seoName(tool)}`}
           </h2>
           <p className="mt-3">{content.intro}</p>
 
           {content.useCases && content.useCases.length > 0 && (
             <>
               <h2 className="mt-8 text-xl font-semibold text-neutral-900 dark:text-white">
-                When to use {seoName(tool)}
+                {content.headings?.useCases ?? `When to use ${seoName(tool)}`}
               </h2>
               <ul className="mt-3 list-disc space-y-1 pl-6">
                 {content.useCases.map((u) => (
@@ -42,7 +42,7 @@ export default function ToolGuide({ tool }: { tool: ToolDef }) {
           )}
 
           <h2 className="mt-8 text-xl font-semibold text-neutral-900 dark:text-white">
-            How to use {seoName(tool)}
+            {content.headings?.steps ?? `How to use ${seoName(tool)}`}
           </h2>
           <ol className="mt-3 list-decimal space-y-1 pl-6">
             {content.steps.map((step) => (

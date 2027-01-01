@@ -277,4 +277,88 @@ export const TOOL_EXTRAS: Record<string, ToolContentExtras> = {
       },
     ],
   },
+  'delete-pages': {
+    useCases: [
+      'Remove blank pages left behind by a scanner.',
+      'Take out a cover sheet or advert page before printing.',
+      'Drop pages a recipient doesn’t need to see, such as internal notes.',
+      'Cut a long manual down to the chapters you use.',
+    ],
+    details: [
+      {
+        heading: 'Choosing which pages to remove',
+        text: 'Every page appears as a small picture, so you can click the ones you want gone. For long documents it is quicker to type numbers: “2, 4-6” removes page 2 and pages 4 to 6. Both ways stay in step, so you can type a range and then click to adjust it.',
+      },
+      {
+        heading: 'What stays the same',
+        text: 'The remaining pages are copied as they are, with selectable text, full-quality images and the same page size. The bookmarks panel is not carried over, and fillable forms may stop being fillable, so fill in a form before you delete its pages.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How do I delete one page from a PDF?',
+        a: 'Choose the PDF, click that page in the preview (or type its number), then click “Delete Pages” and download the new file.',
+      },
+      {
+        q: 'Can I keep only a few pages instead?',
+        a: 'Yes. When you want to keep less than you remove, Extract Pages is quicker: select the pages to keep and it saves just those.',
+      },
+    ],
+  },
+  'remove-metadata': {
+    useCases: [
+      'Send a CV or proposal without your computer username in the file.',
+      'Publish a PDF on a website without showing who wrote it or when.',
+      'Submit work for anonymous review.',
+      'Clean a batch of client documents before handing them over.',
+    ],
+    details: [
+      {
+        heading: 'What the PDF metadata remover clears',
+        text: 'It empties the document properties (title, author, subject, keywords and the programs that made the PDF), deletes custom properties such as a company name, and removes the embedded XMP metadata. Creation and modification dates are reset to 1 January 1970, so they no longer say when you worked on the file.',
+      },
+      {
+        heading: 'What it does not remove',
+        text: 'Anything visible on the page stays, including names in the text. Comments keep their author’s name, and attached files are left alone. To hide something written on a page, use Redact PDF.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How do I check that the metadata is gone?',
+        a: 'Open the downloaded file in a PDF reader and look at its properties, for example File → Properties in Acrobat Reader. The author, title and software fields should be empty.',
+      },
+      {
+        q: 'Can I remove metadata from several PDFs at once?',
+        a: 'Yes. Choose as many PDFs as you like and each one is cleaned separately.',
+      },
+    ],
+  },
+  'remove-password': {
+    useCases: [
+      'Save bank statements or payslips without typing a password each time.',
+      'Prepare a protected PDF for merging, splitting or compressing.',
+      'Keep a copy you can still open years from now, when the password is forgotten.',
+      'Print or share a file with someone who should not need the password.',
+    ],
+    details: [
+      {
+        heading: 'Your password stays on your device',
+        text: 'Protected PDFs are usually the private ones. Here both the file and the password are used only inside your browser, and neither is sent to a server. You can even disconnect from the internet once the page has loaded.',
+      },
+      {
+        heading: 'Before you share the unlocked copy',
+        text: 'The copy has no protection, so anyone who gets the file can open it. Your original keeps its password. To set a different one, run the unlocked copy through Protect PDF.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I remove a PDF password I have forgotten?',
+        a: 'No. The current password is needed to decrypt the file. Ask whoever sent the PDF for the password or for an unprotected copy.',
+      },
+      {
+        q: 'Does removing the password change the document?',
+        a: 'No. The pages, text and images stay the same. Only the encryption is taken off.',
+      },
+    ],
+  },
 }

@@ -31,4 +31,13 @@ describe('seo titles', () => {
     expect(HOME_TITLE.length).toBeLessThanOrEqual(65)
     expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(170)
   })
+
+  it.each(['delete-pages', 'remove-metadata', 'remove-password'])(
+    '%s: says PDF in the title and fits the description in a result snippet',
+    (slug) => {
+      const tool = TOOLS.find((t) => t.slug === slug)!
+      expect(toolSeoTitle(tool)).toContain('PDF')
+      expect(toolSeoDescription(tool).length).toBeLessThanOrEqual(160)
+    },
+  )
 })
